@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estúdio Web - Gravador Inteligente</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      max-width: 960px;
+      width: 100%;
+      display: grid;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      padding: 18px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    h2, h3 { margin-top: 0; }
+    .video-box {
+      position: relative;
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+      aspect-ratio: 16/9;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+      background: rgba(0,0,0,0.75);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.rec { background: var(--danger); animation: blink 1s infinite; }
+    .dot.paused { background: var(--warning); }
+    @keyframes blink { 50% { opacity: 0.2; } }
+
+    .grid-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
+    select, input[type="datetime-local"], input[type="number"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid #334155;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .checkbox-row {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      cursor: pointer;
+      background: var(--bg);
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+    }
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    button {
+      padding: 14px 18px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      color: white;
+      background: var(--primary);
+    }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.danger { background: var(--danger); }
+    button.success { background: var(--success); }
+    button.warning { background: var(--warning); color: #000; }
+    
+    .meter-bar {
+      height: 8px;
+      background: var(--bg);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--success);
+      transition: width 0.08s;
+    }
+    .status-text { font-size: 14px; color: var(--warning); margin-top: 10px; margin-bottom: 0; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+    <h2>Estúdio de Gravação Áudio + Vídeo</h2>
+    <div class="video-box">
+      <video id="liveVideo" autoplay muted playsinline></video>
+      <div class="badge">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusLabel">Aguardando permissão</span>
+      </div>
+    </div>
+    
+    <div class="meter-bar" title="Nível do Microfone">
+      <div id="volumeFill" class="meter-fill"></div>
+    </div>
+
+    <div class="btn-group">
+      <button id="btnPermitir">1. Permitir Câmera e Microfone</button>
+      <button id="btnGravar" class="danger" disabled>● Iniciar Gravação</button>
+      <button id="btnParar" disabled>■ Parar e Finalizar</button>
+    </div>
+    <p id="infoMsg" class="status-text"></p>
+  </div>
+
+  <div class="card">
+    <h3>Qualidade e Tratamento Inteligente</h3>
+    <div class="grid-controls">
+      <label>
+        Qualidade de Vídeo e Taxa de Bits
+        <select id="qualidadeSelect">
+          <option value="low">Econômica (480p - 1 Mbps)</option>
+          <option value="medium" selected>Equilibrada (720p HD - 2.5 Mbps)</option>
+          <option value="high">Alta Definição (1080p Full HD - 6 Mbps)</option>
+        </select>
+      </label>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="chkRuido" checked />
+        Melhorar ruídos (Supressão + Eco + Ganho)
+      </label>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="chkSilencio" />
+        Pular silêncio automaticamente (Pausa ao ficar mudo)
+      </label>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="chkAutoSave" checked />
+        Salvamento automático ao terminar
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Agendamento de Gravação</h3>
+    <div class="grid-controls">
+      <label>
+        Data e Horário de Início
+        <input type="datetime-local" id="agendarDataHora" />
+      </label>
+      <label>
+        Duração da Gravação (em segundos)
+        <input type="number" id="agendarDuracao" min="5" placeholder="Ex: 60 (opcional)" />
+      </label>
+    </div>
+    <div class="btn-group">
+      <button id="btnAgendar" class="warning" disabled>⏰ Agendar Gravação</button>
+      <button id="btnCancelarAgenda" class="hidden">Cancelar Agendamento</button>
+    </div>
+    <p id="agendaStatus" class="status-text"></p>
+  </div>
+
+  <div id="previewCard" class="card hidden">
+    <h3>Revisar Gravação Antes de Baixar</h3>
+    <div class="video-box">
+      <video id="recordedVideo" controls playsinline></video>
+    </div>
+    <div class="btn-group">
+      <button id="btnDownload" class="success">⬇ Baixar Arquivo de Vídeo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const liveVideo = document.getElementById('liveVideo');
+  const recordedVideo = document.getElementById('recordedVideo');
+  const btnPermitir = document.getElementById('btnPermitir');
+  const btnGravar = document.getElementById('btnGravar');
+  const btnParar = document.getElementById('btnParar');
+  const btnAgendar = document.getElementById('btnAgendar');
+  const btnCancelarAgenda = document.getElementById('btnCancelarAgenda');
+  const btnDownload = document.getElementById('btnDownload');
+  
+  const statusDot = document.getElementById('statusDot');
+  const statusLabel = document.getElementById('statusLabel');
+  const infoMsg = document.getElementById('infoMsg');
+  const agendaStatus = document.getElementById('agendaStatus');
+  const volumeFill = document.getElementById('volumeFill');
+  const previewCard = document.getElementById('previewCard');
+
+  let mediaStream = null;
+  let mediaRecorder = null;
+  let recordedChunks = [];
+  let currentBlobUrl = null;
+  let audioCtx = null;
+  let analyser = null;
+  let silenceInterval = null;
+  let silenceCounter = 0;
+  let scheduleTimeout = null;
+  let stopTimeout = null;
+
+  async function iniciarMidia() {
+    infoMsg.textContent = 'Solicitando acesso à câmera e microfone...';
+    if (mediaStream) {
+      mediaStream.getTracks().forEach(track => track.stop());
+    }
+
+    const qualidade = document.getElementById('qualidadeSelect').value;
+    const melhorarRuido = document.getElementById('chkRuido').checked;
+
+    const videoConstraints = {
+      low: { width: { ideal: 854 }, height: { ideal: 480 }, facingMode: 'user' },
+      medium: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+      high: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: 'user' }
+    }[qualidade];
+
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: videoConstraints,
+        audio: {
+          noiseSuppression: melhorarRuido,
+          echoCancellation: melhorarRuido,
+          autoGainControl: melhorarRuido
+        }
+      });
+
+      liveVideo.srcObject = mediaStream;
+      btnGravar.disabled = false;
+      btnAgendar.disabled = false;
+      atualizarStatus('Pronto para gravar', '');
+      infoMsg.textContent = 'Câmera e microfone conectados!';
+      iniciarAnalisadorDeAudio(mediaStream);
+    } catch (err) {
+      infoMsg.textContent = 'Erro ao acessar: ' + err.message;
+    }
+  }
+
+  document.getElementById('qualidadeSelect').addEventListener('change', () => {
+    if (mediaStream && (!mediaRecorder || mediaRecorder.state === 'inactive')) iniciarMidia();
+  });
+
+  document.getElementById('chkRuido').addEventListener('change', () => {
+    if (mediaStream && (!mediaRecorder || mediaRecorder.state === 'inactive')) iniciarMidia();
+  });
+
+  function iniciarAnalisadorDeAudio(stream) {
+    if (audioCtx) audioCtx.close();
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioContextClass();
+    const source = audioCtx.createMediaStreamSource(stream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    source.connect(analyser);
+
+    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+    clearInterval(silenceInterval);
+    silenceInterval = setInterval(() => {
+      analyser.getByteFrequencyData(dataArray);
+      const volume = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+      volumeFill.style.width = Math.min(100, volume * 2) + '%';
+
+      const pularSilencio = document.getElementById('chkSilencio').checked;
+      if (!pularSilencio || !mediaRecorder) return;
+
+      if (volume < 6) {
+        silenceCounter++;
+        if (silenceCounter > 12 && mediaRecorder.state === 'recording') {
+          mediaRecorder.pause();
